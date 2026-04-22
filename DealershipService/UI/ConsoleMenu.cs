@@ -39,6 +39,9 @@ public class ConsoleMenu
                 case "5": await SearchByVinAsync(); break;
                 case "6": await SearchByPhoneAsync(); break;
                 case "7": await ViewRepairOrdersAsync(); break;
+                case "8": await MarkLineInProgressAsync(); break;
+                case "9": await CloseLineAsync(); break;
+                case "10": await CloseRepairOrderAsync(); break;
                 case "0":
                     running = false;
                     Console.WriteLine("\nGoodbye.");
@@ -50,40 +53,56 @@ public class ConsoleMenu
         }
     }
 
+    // ─── Menu Display ────────────────────────────────────────────────────────
+
     private static void PrintMainMenu()
     {
         Console.WriteLine("\n------------------------------------------");
-        Console.WriteLine("  1. Add new customer");
-        Console.WriteLine("  2. Add vehicle to customer");
-        Console.WriteLine("  3. Create repair order");
-        Console.WriteLine("  4. Add line to repair order");
-        Console.WriteLine("  5. Search by VIN");
-        Console.WriteLine("  6. Search by phone number");
-        Console.WriteLine("  7. View repair orders for a vehicle");
-        Console.WriteLine("  0. Exit");
+        Console.WriteLine("  1.  Add new customer");
+        Console.WriteLine("  2.  Add vehicle to customer");
+        Console.WriteLine("  3.  Create repair order");
+        Console.WriteLine("  4.  Add line to repair order");
+        Console.WriteLine("  5.  Search by VIN");
+        Console.WriteLine("  6.  Search by phone number");
+        Console.WriteLine("  7.  View repair orders for a vehicle");
+        Console.WriteLine("  8.  Mark line in progress");
+        Console.WriteLine("  9.  Close a labor line");
+        Console.WriteLine("  10. Close a repair order");
+        Console.WriteLine("  0.  Exit");
         Console.WriteLine("------------------------------------------");
         Console.Write("Select an option: ");
     }
 
+    // ─── Cancel Helper ───────────────────────────────────────────────────────
+
+    private static string? ReadInput(string prompt)
+    {
+        Console.Write(prompt);
+        string? input = Console.ReadLine()?.Trim();
+
+        if (string.IsNullOrWhiteSpace(input) || input == "back")
+        {
+            Console.WriteLine("Cancelled. Returning to main menu.");
+            return null;
+        }
+
+        return input;
+    }
+
+    // ─── Option Handlers ─────────────────────────────────────────────────────
+
     private async Task AddCustomerAsync()
     {
-        Console.WriteLine("\n--- Add New Customer ---");
-        Console.Write("First name: ");
-        string firstName = Console.ReadLine()?.Trim() ?? "";
+        Console.WriteLine("\n--- Add New Customer --- (type 'back' at any prompt to cancel)");
 
-        Console.Write("Last name: ");
-        string lastName = Console.ReadLine()?.Trim() ?? "";
+        string? firstName = ReadInput("First name: ");
+        if (firstName == null) return;
 
-        Console.Write("Phone number: ");
-        string phone = Console.ReadLine()?.Trim() ?? "";
+        string? lastName = ReadInput("Last name: ");
+        if (lastName == null) return;
 
-        if (string.IsNullOrWhiteSpace(firstName) ||
-            string.IsNullOrWhiteSpace(lastName) ||
-            string.IsNullOrWhiteSpace(phone))
-        {
-            Console.WriteLine("All fields are required.");
-            return;
-        }
+        string? phone = ReadInput("Phone number: ");
+        if (phone == null) return;
 
         try
         {
@@ -98,9 +117,10 @@ public class ConsoleMenu
 
     private async Task AddVehicleAsync()
     {
-        Console.WriteLine("\n--- Add Vehicle to Customer ---");
-        Console.Write("Customer phone number: ");
-        string phone = Console.ReadLine()?.Trim() ?? "";
+        Console.WriteLine("\n--- Add Vehicle to Customer --- (type 'back' at any prompt to cancel)");
+
+        string? phone = ReadInput("Customer phone number: ");
+        if (phone == null) return;
 
         var customer = await _customerService.FindByPhoneAsync(phone);
         if (customer == null)
@@ -111,17 +131,17 @@ public class ConsoleMenu
 
         Console.WriteLine($"Customer found: {customer.FullName}");
 
-        Console.Write("VIN: ");
-        string vin = Console.ReadLine()?.Trim() ?? "";
+        string? vin = ReadInput("VIN: ");
+        if (vin == null) return;
 
-        Console.Write("Year: ");
-        string yearInput = Console.ReadLine()?.Trim() ?? "";
+        string? yearInput = ReadInput("Year: ");
+        if (yearInput == null) return;
 
-        Console.Write("Make: ");
-        string make = Console.ReadLine()?.Trim() ?? "";
+        string? make = ReadInput("Make: ");
+        if (make == null) return;
 
-        Console.Write("Model: ");
-        string model = Console.ReadLine()?.Trim() ?? "";
+        string? model = ReadInput("Model: ");
+        if (model == null) return;
 
         if (!int.TryParse(yearInput, out int year))
         {
@@ -142,9 +162,10 @@ public class ConsoleMenu
 
     private async Task CreateRepairOrderAsync()
     {
-        Console.WriteLine("\n--- Create Repair Order ---");
-        Console.Write("VIN: ");
-        string vin = Console.ReadLine()?.Trim() ?? "";
+        Console.WriteLine("\n--- Create Repair Order --- (type 'back' at any prompt to cancel)");
+
+        string? vin = ReadInput("VIN: ");
+        if (vin == null) return;
 
         var vehicle = await _vehicleService.FindByVinAsync(vin);
         if (vehicle == null)
@@ -170,9 +191,10 @@ public class ConsoleMenu
 
     private async Task AddLineToRepairOrderAsync()
     {
-        Console.WriteLine("\n--- Add Line to Repair Order ---");
-        Console.Write("RO Number: ");
-        string roNumber = Console.ReadLine()?.Trim() ?? "";
+        Console.WriteLine("\n--- Add Line to Repair Order --- (type 'back' at any prompt to cancel)");
+
+        string? roNumber = ReadInput("RO Number: ");
+        if (roNumber == null) return;
 
         var ro = await _repairOrderService.GetRepairOrderByNumberAsync(roNumber);
         if (ro == null)
@@ -184,14 +206,8 @@ public class ConsoleMenu
         Console.WriteLine($"RO found: {ro.RONumber} | Vehicle: {ro.Vehicle.Description}");
         Console.WriteLine($"Existing lines: {ro.Lines.Count}");
 
-        Console.Write("Concern: ");
-        string concern = Console.ReadLine()?.Trim() ?? "";
-
-        if (string.IsNullOrWhiteSpace(concern))
-        {
-            Console.WriteLine("Concern cannot be empty.");
-            return;
-        }
+        string? concern = ReadInput("Concern: ");
+        if (concern == null) return;
 
         try
         {
@@ -206,9 +222,10 @@ public class ConsoleMenu
 
     private async Task SearchByVinAsync()
     {
-        Console.WriteLine("\n--- Search by VIN ---");
-        Console.Write("Enter VIN: ");
-        string vin = Console.ReadLine()?.Trim() ?? "";
+        Console.WriteLine("\n--- Search by VIN --- (type 'back' to cancel)");
+
+        string? vin = ReadInput("Enter VIN: ");
+        if (vin == null) return;
 
         var vehicle = await _vehicleService.FindByVinAsync(vin);
         if (vehicle == null)
@@ -224,9 +241,10 @@ public class ConsoleMenu
 
     private async Task SearchByPhoneAsync()
     {
-        Console.WriteLine("\n--- Search by Phone Number ---");
-        Console.Write("Enter phone number: ");
-        string phone = Console.ReadLine()?.Trim() ?? "";
+        Console.WriteLine("\n--- Search by Phone Number --- (type 'back' to cancel)");
+
+        string? phone = ReadInput("Enter phone number: ");
+        if (phone == null) return;
 
         var customer = await _customerService.FindByPhoneAsync(phone);
         if (customer == null)
@@ -246,9 +264,10 @@ public class ConsoleMenu
 
     private async Task ViewRepairOrdersAsync()
     {
-        Console.WriteLine("\n--- View Repair Orders for Vehicle ---");
-        Console.Write("Enter VIN: ");
-        string vin = Console.ReadLine()?.Trim() ?? "";
+        Console.WriteLine("\n--- View Repair Orders for Vehicle --- (type 'back' to cancel)");
+
+        string? vin = ReadInput("Enter VIN: ");
+        if (vin == null) return;
 
         var vehicle = await _vehicleService.FindByVinAsync(vin);
         if (vehicle == null)
@@ -272,6 +291,128 @@ public class ConsoleMenu
             {
                 Console.WriteLine($"    Line {line.LineNumber}: {line.Concern} [{line.Status}]");
             }
+        }
+    }
+
+    private async Task MarkLineInProgressAsync()
+    {
+        Console.WriteLine("\n--- Mark Line In Progress --- (type 'back' at any prompt to cancel)");
+
+        string? roNumber = ReadInput("RO Number: ");
+        if (roNumber == null) return;
+
+        var ro = await _repairOrderService.GetRepairOrderByNumberAsync(roNumber);
+        if (ro == null)
+        {
+            Console.WriteLine("No repair order found with that number.");
+            return;
+        }
+
+        Console.WriteLine($"\nRO: {ro.RONumber} | Vehicle: {ro.Vehicle.Description}");
+        foreach (var line in ro.Lines.OrderBy(l => l.LineNumber))
+        {
+            Console.WriteLine($"  Line {line.LineNumber}: {line.Concern} [{line.Status}]");
+        }
+
+        string? lineInput = ReadInput("\nEnter line number to mark in progress: ");
+        if (lineInput == null) return;
+
+        if (!int.TryParse(lineInput, out int lineNumber))
+        {
+            Console.WriteLine("Invalid line number.");
+            return;
+        }
+
+        try
+        {
+            await _repairOrderService.MarkLineInProgressAsync(ro.Id, lineNumber);
+            Console.WriteLine($"\nLine {lineNumber} marked as In Progress.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.WriteLine($"\nError: {ex.Message}");
+        }
+    }
+
+    private async Task CloseLineAsync()
+    {
+        Console.WriteLine("\n--- Close a Labor Line --- (type 'back' at any prompt to cancel)");
+
+        string? roNumber = ReadInput("RO Number: ");
+        if (roNumber == null) return;
+
+        var ro = await _repairOrderService.GetRepairOrderByNumberAsync(roNumber);
+        if (ro == null)
+        {
+            Console.WriteLine("No repair order found with that number.");
+            return;
+        }
+
+        Console.WriteLine($"\nRO: {ro.RONumber} | Vehicle: {ro.Vehicle.Description}");
+        foreach (var line in ro.Lines.OrderBy(l => l.LineNumber))
+        {
+            Console.WriteLine($"  Line {line.LineNumber}: {line.Concern} [{line.Status}]");
+        }
+
+        string? lineInput = ReadInput("\nEnter line number to close: ");
+        if (lineInput == null) return;
+
+        if (!int.TryParse(lineInput, out int lineNumber))
+        {
+            Console.WriteLine("Invalid line number.");
+            return;
+        }
+
+        try
+        {
+            await _repairOrderService.CloseLineAsync(ro.Id, lineNumber);
+            Console.WriteLine($"\nLine {lineNumber} closed successfully.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.WriteLine($"\nError: {ex.Message}");
+        }
+    }
+
+    private async Task CloseRepairOrderAsync()
+    {
+        Console.WriteLine("\n--- Close Repair Order --- (type 'back' at any prompt to cancel)");
+
+        string? roNumber = ReadInput("RO Number: ");
+        if (roNumber == null) return;
+
+        var ro = await _repairOrderService.GetRepairOrderByNumberAsync(roNumber);
+        if (ro == null)
+        {
+            Console.WriteLine("No repair order found with that number.");
+            return;
+        }
+
+        Console.WriteLine($"\nRO: {ro.RONumber} | Vehicle: {ro.Vehicle.Description}");
+        Console.WriteLine($"Status: {ro.Status}");
+        Console.WriteLine("Lines:");
+        foreach (var line in ro.Lines.OrderBy(l => l.LineNumber))
+        {
+            Console.WriteLine($"  Line {line.LineNumber}: {line.Concern} [{line.Status}]");
+        }
+
+        string? confirm = ReadInput("\nAre you sure you want to close this RO? (y/n): ");
+        if (confirm == null) return;
+
+        if (confirm.ToLower() != "y")
+        {
+            Console.WriteLine("Cancelled.");
+            return;
+        }
+
+        try
+        {
+            await _repairOrderService.CloseRepairOrderAsync(roNumber);
+            Console.WriteLine($"\nRepair order {roNumber} closed successfully.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.WriteLine($"\nError: {ex.Message}");
         }
     }
 }

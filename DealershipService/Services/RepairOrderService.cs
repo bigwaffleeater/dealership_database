@@ -83,4 +83,69 @@ public class RepairOrderService
         var uniquePart = DateTime.UtcNow.Ticks.ToString()[^4..];
         return $"RO-{datePart}-{uniquePart}";
     }
+
+    public async Task CloseLineAsync(int repairOrderId, int lineNumber)
+    {
+        var line = await _db.LaborLines
+            .FirstOrDefaultAsync(l => l.RepairOrderId == repairOrderId 
+                                && l.LineNumber == lineNumber);
+
+        if (line == null)
+            throw new InvalidOperationException(
+                $"Line {lineNumber} not found on this repair order.");
+
+        if (line.Status == "Closed")
+            throw new InvalidOperationException(
+                $"Line {lineNumber} is already closed.");
+
+        line.Status = "Closed";
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task MarkLineInProgressAsync(int repairOrderId, int lineNumber)
+    {
+        var line = await _db.LaborLines
+            .FirstOrDefaultAsync(l => l.RepairOrderId == repairOrderId
+                                && l.LineNumber == lineNumber);
+
+        if (line == null)
+            throw new InvalidOperationException(
+                $"Line {lineNumber} not found on this repair order.");
+
+        if (line.Status == "In Progress")
+            throw new InvalidOperationException(
+                $"Line {lineNumber} is already in progress.");
+
+        if (line.Status == "Closed")
+            throw new InvalidOperationException(
+                $"Line {lineNumber} is already closed and cannot be reopened.");
+
+        line.Status = "In Progress";
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task CloseRepairOrderAsync(string roNumber)
+    {
+        var ro = await _db.RepairOrders
+            .Include(r => r.Lines)
+            .FirstOrDefaultAsync(r => r.RONumber == roNumber);
+
+        if (ro == null)
+            throw new InvalidOperationException(
+                $"Repair order {roNumber} not found.");
+
+        if (ro.Status == "Closed")
+            throw new InvalidOperationException(
+                $"Repair order {roNumber} is already closed.");
+
+        // SA cannot close an RO with open lines — mirrors real dealership workflow
+        var openLines = ro.Lines.Where(l => l.Status != "Closed").ToList();
+        if (openLines.Any())
+            throw new InvalidOperationException(
+                $"Cannot close RO — {openLines.Count} line(s) still open: " +
+                string.Join(", ", openLines.Select(l => $"Line {l.LineNumber}")));
+
+        ro.Status = "Closed";
+        await _db.SaveChangesAsync();
+    }
 }
