@@ -36,12 +36,17 @@ public class RepairOrderService
 
     public async Task<LaborLine> AddLineAsync(int repairOrderId, string concern)
     {
-        bool roExists = await _db.RepairOrders.AnyAsync(ro => ro.Id == repairOrderId);
+        var ro = await _db.RepairOrders
+            .FirstOrDefaultAsync(ro => ro.Id == repairOrderId);
 
-        if (!roExists)
+        if (ro == null)
             throw new InvalidOperationException($"No repair order found with ID {repairOrderId}.");
 
-        // Auto-increment line number within this RO
+        // Locked ROs cannot be modified
+        if (ro.Status == "Closed")
+            throw new InvalidOperationException(
+                $"Cannot add lines to a closed repair order.");
+
         int nextLineNumber = await _db.LaborLines
             .Where(l => l.RepairOrderId == repairOrderId)
             .CountAsync() + 1;
@@ -59,7 +64,6 @@ public class RepairOrderService
 
         return line;
     }
-
     public async Task<List<RepairOrder>> GetRepairOrdersForVehicleAsync(int vehicleId)
     {
         return await _db.RepairOrders
@@ -108,6 +112,12 @@ public class RepairOrderService
             .FirstOrDefaultAsync(l => l.RepairOrderId == repairOrderId
                                 && l.LineNumber == lineNumber);
 
+        var ro = await _db.RepairOrders
+            .FirstOrDefaultAsync(r => r.Id == repairOrderId);
+
+        if (ro?.Status == "Closed")
+            throw new InvalidOperationException("Cannot modify lines on a closed repair order.");
+
         if (line == null)
             throw new InvalidOperationException(
                 $"Line {lineNumber} not found on this repair order.");
@@ -148,4 +158,6 @@ public class RepairOrderService
         ro.Status = "Closed";
         await _db.SaveChangesAsync();
     }
+
+    
 }
