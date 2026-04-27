@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DealershipService")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+028e9af0b6e84da560427dc1ed3e06a4ac60a951")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6d0c5d6b0959c1b81ea88ec77321be56a12238c2")]
 [assembly: System.Reflection.AssemblyProductAttribute("DealershipService")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DealershipService")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
